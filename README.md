@@ -81,11 +81,38 @@ Put the `.blk` file of a user sight in `reticles` and choose it under **My files
 
 ## Good to know
 
-- On first focal plane scopes (Vudu, March, S&B PM II, ATACR and some others) the reticle grows when you zoom in, also one that you put on them. On all others, such as the Razor HD, it keeps its size. **Size** is the size at full zoom. Turn off **Grows when you zoom in** to keep that size at every zoom.
-- Scopes with several magnifications or reticles (PS-320, Specter DR, HS401G5...) have a button that switches between them, for example **6x - click for 1x**. They are changed as one. Turn off **Change all ... together** to edit each of them.
-- Moving a scope changes how it looks and how far it is from your eye when aiming. It does not change weapon stats.
-- Inventory pictures show the moved scope. They are redrawn when you close the editor.
-- Only you see the changes.
+### The reticle gets bigger when I zoom in
+
+That is normal on some scopes. Tarkov has two kinds of zoom scopes:
+
+- **The reticle grows with the zoom:** Vudu, March, S&B PM II, ATACR and some others. It is small at low zoom and largest at full zoom. This also happens to any reticle you put on these scopes.
+- **The reticle always stays the same size:** all others, such as the Razor HD.
+
+The scope decides this, not the reticle. A Razor reticle on a Vudu grows, and a Vudu reticle on a Razor does not.
+
+On scopes that grow, **Size** sets how big the reticle is at full zoom. If you don't want it to grow, turn off **Grows when you zoom in**. It then has that size at every zoom. The button is only there on scopes that grow.
+
+### My scope has more than one magnification or reticle
+
+Some scopes, like the PS-320, Specter DR and HS401G5, have several sights in one. A button in the editor shows which one you are looking at. For example, **6x - click for 1x** means you see the 6x sight, and a click takes you to the 1x sight.
+
+By default, a change applies to all magnifications (or all reticles) of that scope at once. To give each its own reticle, size or color, turn off **Change all ... together**, then switch between them and edit each one.
+
+### Does moving a scope change the weapon?
+
+Only how it looks and how close the scope is to your eye when you aim. Further back looks bigger, further forward looks smaller. Ergonomics, recoil and accuracy stay the same.
+
+### The inventory picture still shows the old position
+
+Close the editor. The pictures are redrawn then, with the scope in its new place.
+
+### Are my changes saved?
+
+Yes, by themselves. They are still there after you restart the game or the server. To undo them, use the **Use original** buttons, or **Reset everything on this sight**.
+
+### Can other players see it?
+
+No. The mod only changes your own game, so others see the normal scope.
 
 ## Build
 
