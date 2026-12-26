@@ -35,7 +35,7 @@ For example, you can put the Razor HD reticle on the Vudu and make it 50% bigger
 
 - Put the reticle of any scope on any other, for example the Razor HD reticle on the Vudu
 - Size from 10% to 400%
-- 9 colors to choose from: black, white, red, orange, yellow, green, light blue, blue and pink, or keep the original color
+- 9 quick colors, red, green and blue sliders to mix any other, or keep the original color
 - Your own reticles: PNG, JPG, WebP, animated GIF and War Thunder user sights (`.blk`)
 - Drag the scope along the rail on the edit build screen
 - Reticle growth on scopes like the Vudu can be turned off
