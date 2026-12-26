@@ -17,6 +17,12 @@ Change the reticle, its size and color, and where the scope sits on the rail. Wo
   <tr>
     <td colspan="2"><img src="images/magnified-scope.webp" alt="TAC30 reticle in the VUDU scope"></td>
   </tr>
+  <tr>
+    <th colspan="2">The editor on the build screen</th>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="images/scope-editor-window.webp" alt="Scope editor window next to an M4A1 with a moved VUDU scope"></td>
+  </tr>
 </table>
 
 ## Features
