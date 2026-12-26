@@ -2,11 +2,22 @@
 
 Change the reticle, its size and color, and where the scope sits on the rail. Works on magnified scopes and red dots, from the game or from mods.
 
-| Original | Enlarged |
-|---|---|
-| ![Red dot sight with its original reticle](images/red-dot-original.webp) | ![The same sight with a larger reticle](images/red-dot-enlarged.webp) |
-| TAC30 reticle in VUDU |
-| ![Changed reticle in a magnified scope](images/magnified-scope.webp) |
+<table>
+  <tr>
+    <th width="50%">Original</th>
+    <th width="50%">Enlarged</th>
+  </tr>
+  <tr>
+    <td><img src="images/red-dot-original.webp" alt="Red dot sight with its original reticle"></td>
+    <td><img src="images/red-dot-enlarged.webp" alt="The same sight with a larger reticle"></td>
+  </tr>
+  <tr>
+    <th colspan="2">TAC30 reticle in VUDU</th>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="images/magnified-scope.webp" alt="TAC30 reticle in the VUDU scope"></td>
+  </tr>
+</table>
 
 ## Features
 
