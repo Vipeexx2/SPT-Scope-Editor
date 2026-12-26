@@ -1,6 +1,12 @@
 # Scope Editor for SPT 5.0.0
 
-Change the reticle, its size and color, and where the scope sits on the rail. Works on magnified scopes and red dots, from the game or from mods.
+Scope Editor lets you customize the scopes and red dots on your weapons, right on the edit build screen. You can:
+
+- **Swap the reticle** for one from any other scope, or use your own picture
+- **Change its size and color**
+- **Drag the scope along the rail** to where you want it
+
+For example, you can put the Razor HD reticle on the Vudu and make it 50% bigger. It works with Tarkov's own scopes and with scopes added by other mods, and your changes also show in raids.
 
 <table>
   <tr>
