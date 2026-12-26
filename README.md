@@ -5,8 +5,8 @@ Change the reticle, its size and color, and where the scope sits on the rail. Wo
 | Original | Enlarged |
 |---|---|
 | ![Red dot sight with its original reticle](images/red-dot-original.webp) | ![The same sight with a larger reticle](images/red-dot-enlarged.webp) |
-
-![Changed reticle in a magnified scope](images/magnified-scope.webp)
+TAC30 reticle in VUDU
+![Changed reticle in a magnified scope](images/magnified-scope.webp) |
 
 ## Features
 
