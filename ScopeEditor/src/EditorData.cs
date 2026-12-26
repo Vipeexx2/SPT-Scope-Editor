@@ -3,8 +3,13 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+#if SPT4
+using Newtonsoft.Json;
+using JsonPropertyNameAttribute = Newtonsoft.Json.JsonPropertyAttribute;
+#else
 using System.Text.Json;
 using System.Text.Json.Serialization;
+#endif
 
 namespace ScopeEditor;
 
@@ -66,7 +71,21 @@ public sealed class EditorData
     /// <summary>Furthest a sight can be moved, in metres.</summary>
     public const float MaxOffset = 0.2f;
 
+#if SPT4
+    private static SaveFile FromJson(string text) => JsonConvert.DeserializeObject<SaveFile>(text);
+    private static string ToJson(SaveFile file) => JsonConvert.SerializeObject(file, Formatting.Indented);
+
+    private static void Replace(string from, string to)
+    {
+        if (File.Exists(to)) File.Replace(from, to, null);
+        else File.Move(from, to);
+    }
+#else
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+    private static SaveFile FromJson(string text) => JsonSerializer.Deserialize<SaveFile>(text);
+    private static string ToJson(SaveFile file) => JsonSerializer.Serialize(file, Json);
+    private static void Replace(string from, string to) => File.Move(from, to, true);
+#endif
     private readonly string _path;
     private readonly Action<string> _warn;
     private SaveFile _file = new();
@@ -136,7 +155,7 @@ public sealed class EditorData
         if (!File.Exists(_path)) return;
         try
         {
-            var file = JsonSerializer.Deserialize<SaveFile>(File.ReadAllText(_path)) ?? new SaveFile();
+            var file = FromJson(File.ReadAllText(_path)) ?? new SaveFile();
             file.Sights ??= new();
             file.Positions ??= new();
             file.Separate ??= new();
@@ -166,8 +185,8 @@ public sealed class EditorData
             foreach (var (key, value) in _file.Sights)
                 if (!value.IsDefault) file.Sights[key] = value;
             var temp = _path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(file, Json));
-            File.Move(temp, _path, true);
+            File.WriteAllText(temp, ToJson(file));
+            Replace(temp, _path);
         }
         catch (Exception e)
         {

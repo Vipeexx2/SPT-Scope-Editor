@@ -1,4 +1,4 @@
-# Scope Editor for SPT 5.0.0
+# Scope Editor for SPT 5.0.0 and 4.1.7
 
 Scope Editor lets you customize the scopes and red dots on your weapons, right on the edit build screen. You can:
 
@@ -43,9 +43,13 @@ For example, you can put the Razor HD reticle on the Vudu and make it 50% bigger
 
 ## Install
 
-1. Download `ScopeEditor-1.0.0.zip` from the [latest release](../../releases/latest).
+1. Download the zip for your SPT version from the [latest release](../../releases/latest):
+   - SPT 5.0.0: `ScopeEditor-1.0.0.zip`
+   - SPT 4.1.7: `ScopeEditor-1.0.0-SPT4.1.7.zip`
 2. Unpack it into your SPT folder, the one with `EscapeFromTarkov.exe`. The mod ends up in `BepInEx\plugins\ScopeEditor`.
 3. Start the game.
+
+On SPT 4.1.7, do not use it together with Scope Reticle Rescaler. Both change the reticle size.
 
 On first start the mod creates these next to its DLL:
 
@@ -122,5 +126,8 @@ No. The mod only changes your own game, so others see the normal scope.
 
 ## Build
 
-In the `ScopeEditor` folder: `dotnet build -c Release` (.NET 10 SDK). If SPT is not in `C:\SPT`: `dotnet build -c Release -p:SptDir="D:\SPT"`.
+For SPT 5.0.0, in the `ScopeEditor` folder: `dotnet build -c Release` (.NET 10 SDK). If SPT is not in `C:\SPT`: `dotnet build -c Release -p:SptDir="D:\SPT"`.
+
+For SPT 4.1.7, first run `dotnet run -c Release` in the `Publicize` folder. It makes a copy of the game code to compile against, which must not be shared. Then run `dotnet build -c Release` in `ScopeEditor.Spt4`. If SPT is not in `C:\SPT 4.1.7`, add `-p:SptDir="..."` to both.
+
 The tests in `ScopeEditor.Tests` run without the game: `dotnet run -c Release`. They need Windows for WebP and GIF.

@@ -311,7 +311,11 @@ internal static class Editor
             // Twice, because the default window background lets the weapon show through.
             GUI.Box(_window, "");
             GUI.Box(_window, "");
+#if SPT4
+            _drawWindow ??= DrawWindow;
+#else
             _drawWindow ??= (GUI.WindowFunction)(Action<int>)DrawWindow;
+#endif
             _window = GUI.Window(WindowId, _window, _drawWindow, new GUIContent("Scope editor"));
         }
         finally { GUI.matrix = before; }

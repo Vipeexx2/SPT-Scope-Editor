@@ -10,7 +10,9 @@ using Diz.DependencyManager;
 using Diz.Resources;
 using EFT;
 using EFT.InventoryLogic;
+#if !SPT4
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
+#endif
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -34,7 +36,11 @@ internal static class ReticleLibrary
     // Reticles whose animation has just been read.
     private static readonly ConcurrentQueue<ReticleImage> Animated = new();
     private static Request _current;
+#if SPT4
+    private static Color32[] _uploadBuffer;
+#else
     private static Il2CppStructArray<Color32> _uploadBuffer;
+#endif
     private static Material _meshMaterial;
 
     private sealed class Request
@@ -43,7 +49,11 @@ internal static class ReticleLibrary
         public Action<string> Done;
         public ResourceKey Prefab;
         public DependencyGraph<IEasyBundle>.Token Token;
+#if SPT4
+        public Task Task;
+#else
         public Il2CppSystem.Threading.Tasks.Task Task;
+#endif
         public float Deadline;
     }
 
@@ -58,7 +68,7 @@ internal static class ReticleLibrary
         if (id == null || !id.StartsWith(ItemPrefix, StringComparison.Ordinal)) return false;
         var parts = id.Split(':');
         // The id becomes part of a file name, so nothing but letters and digits is accepted.
-        if (parts.Length != 3 || parts[1].Length == 0 || !parts[1].All(char.IsAsciiLetterOrDigit)
+        if (parts.Length != 3 || parts[1].Length == 0 || !parts[1].All(c => c is >= '0' and <= '9' or >= 'a' and <= 'z' or >= 'A' and <= 'Z')
             || !int.TryParse(parts[2], out number) || number < 0) return false;
         templateId = parts[1];
         return true;
@@ -132,7 +142,11 @@ internal static class ReticleLibrary
         var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false, false);
         try
         {
+#if SPT4
+            if (!ImageConversion.LoadImage(texture, file, false))
+#else
             if (!ImageConversion.LoadImage(texture, (Il2CppStructArray<byte>)file, false))
+#endif
                 throw new InvalidDataException("not a PNG, JPG, WebP or GIF image");
             if (texture.width > MaxSide || texture.height > MaxSide)
                 throw new InvalidDataException($"larger than {MaxSide} x {MaxSide} pixels");
@@ -253,7 +267,11 @@ internal static class ReticleLibrary
             };
         }
         if (_uploadBuffer == null || _uploadBuffer.Length != pixels.Length / 4)
+#if SPT4
+            _uploadBuffer = new Color32[pixels.Length / 4];
+#else
             _uploadBuffer = new Il2CppStructArray<Color32>(pixels.Length / 4);
+#endif
         pixels.CopyTo(MemoryMarshal.AsBytes(_uploadBuffer.AsSpan()));
         texture.SetPixels32(_uploadBuffer);
         texture.Apply(mipmaps, final);
@@ -312,11 +330,15 @@ internal static class ReticleLibrary
         if (request.Prefab == null || string.IsNullOrEmpty(request.Prefab.path))
             throw new InvalidOperationException("this sight is not in the game");
 
+        request.Deadline = Time.realtimeSinceStartup + LoadTimeout;
+#if SPT4
+        request.Token = EasyAssetsExtensions.Retain(Singleton<IEasyAssets>.Instance, new[] { request.Prefab.path }, null, default);
+#else
         var keys = new Il2CppSystem.Collections.Generic.List<string>();
         keys.Add(request.Prefab.path);
-        request.Deadline = Time.realtimeSinceStartup + LoadTimeout;
         request.Token = EasyAssetsExtensions.Retain(Singleton<IEasyAssets>.Instance,
             keys.Cast<Il2CppSystem.Collections.Generic.IEnumerable<string>>(), null, default);
+#endif
         request.Task = EasyAssetsExtensions.LoadBundles(request.Token);
     }
 

@@ -5,34 +5,42 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.WeaponModding;
 using HarmonyLib;
+#if !SPT4
 using RenderStackStructure.CrosshairFeatureStructure;
+#endif
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace ScopeEditor;
 
-internal static class Patches
+internal static partial class Patches
 {
     private static readonly Harmony Harmony = new(Plugin.Guid);
 
     /// <summary>What the user set for the optic the player looks through right now, or null.</summary>
     private static SightSettings _active;
+#if !SPT4
     private static CrosshairOpticController _controller;
     /// <summary>Size of a growing reticle at the current zoom, 1 at full zoom.</summary>
     private static float _zoomSize = 1f;
     private static bool _fixedFailed;
     private static Material _tintMaterial;
     private static bool _tintFailed;
+#endif
 
     public static void Apply()
     {
         // Each on its own: if a game update breaks one, the rest of the mod keeps working.
         Patch(typeof(ContainerCollectionView.SlotView), nameof(ContainerCollectionView.SlotView.InsertItem), null, nameof(AfterInsertItem));
+#if SPT4
+        ApplySpt4();
+#else
         Patch(typeof(CrosshairOpticController), nameof(CrosshairOpticController.SetCrosshair), nameof(BeforeSetOptic), null);
         Patch(typeof(CrosshairFeature), nameof(CrosshairFeature.UpdateTransform), nameof(BeforeUpdateTransform), null);
         Patch(typeof(ScopeZoomHandler), nameof(ScopeZoomHandler.UpdateCrosshair), nameof(BeforeUpdateCrosshair), nameof(AfterUpdateCrosshair));
         Patch(typeof(CrosshairFeatureRenderer), nameof(CrosshairFeatureRenderer.Render), null, nameof(AfterRenderMesh));
         Patch(typeof(OpticCameraUpdaterRs), nameof(OpticCameraUpdaterRs.LateUpdate), null, nameof(AfterUpdateOptic));
+#endif
         Patch(typeof(CameraViewporter), nameof(CameraViewporter.WorldToLocalScreenPosition), nameof(BeforePlaceMarker), null);
         Patch(typeof(IconsHash), nameof(IconsHash.GetItemHash), null, nameof(AfterGetItemHash));
         Patch(typeof(WeaponPreview), nameof(WeaponPreview.Rotate), nameof(BeforeRotate), null);
@@ -62,6 +70,7 @@ internal static class Patches
         catch (Exception e) { Plugin.Logger.LogError(e); }
     }
 
+#if !SPT4
     private static void BeforeSetOptic(CrosshairOpticController __instance, OpticSight opticSight)
     {
         _controller = __instance;
@@ -123,6 +132,7 @@ internal static class Patches
             Plugin.Logger.LogError("Reticles cannot follow the zoom: " + e);
         }
     }
+#endif
 
     private static bool _zoomFailed;
 
@@ -138,6 +148,7 @@ internal static class Patches
         catch (Exception e) { Plugin.Logger.LogError(e); }
     }
 
+#if !SPT4
     // The game has just drawn the mesh into its own texture. Paint over it, multiplied by what is there (alpha):
     // that changes the colour and keeps the shape, and works for meshes that cannot be read.
     private static void AfterRenderMesh(CrosshairFeatureRenderer __instance)
@@ -165,6 +176,7 @@ internal static class Patches
             Plugin.Logger.LogError("Mesh reticles cannot be recoloured: " + e);
         }
     }
+#endif
 
     private static bool BeforeRotate() => !Editor.HoldsMouse;
 

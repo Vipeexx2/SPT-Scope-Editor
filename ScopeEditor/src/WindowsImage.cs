@@ -165,8 +165,14 @@ public static unsafe class WindowsImage
         // On a thread of its own (.NET prepares those for COM), as the COM setup of the game's threads is not ours to change.
         var thread = new Thread(() =>
         {
+#if SPT4
+            var started = CoInitializeEx(null, 0) >= 0;
+#endif
             try { DecodeHere(path, file, maxFrames, handler); }
             catch (Exception e) { error = e; }
+#if SPT4
+            finally { if (started) CoUninitialize(); }
+#endif
         }) { IsBackground = true };
         thread.Start();
         thread.Join();
@@ -232,6 +238,15 @@ public static unsafe class WindowsImage
     {
         if (result < 0) throw new InvalidDataException($"the image is damaged or not supported (0x{result:X8})");
     }
+
+#if SPT4
+    // The .NET of this game does not promise to prepare new threads for COM.
+    [DllImport("ole32.dll", ExactSpelling = true)]
+    private static extern int CoInitializeEx(void* reserved, uint model);
+
+    [DllImport("ole32.dll", ExactSpelling = true)]
+    private static extern void CoUninitialize();
+#endif
 
     [DllImport("ole32.dll", ExactSpelling = true)]
     private static extern int CoCreateInstance(Guid* classId, void* outer, uint context, Guid* interfaceId, void** instance);

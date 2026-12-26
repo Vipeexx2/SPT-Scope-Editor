@@ -23,7 +23,23 @@ internal sealed class Sight
     public Renderer Renderer => IsRedDot ? Collimator.GetComponent<MeshRenderer>() : Optic.LensRenderer;
 
     /// <summary>True for scopes with a zoom the player can turn.</summary>
+#if SPT4
+    // The game fills these in when the sight wakes up, but not on prefabs and modes that are switched off.
+    public bool HasZoom => Optic != null
+        && (Optic.CameraData ?? Optic.GetComponentInChildren<IScopeCameraData>(true)) is { IsAdjustableOptic: true };
+
+    private ScopeReticle OwnMark
+    {
+        get
+        {
+            if (Optic == null) return null;
+            var data = Optic.ScopeData != null ? Optic.ScopeData : Optic.GetComponentInChildren<ScopeData>(true);
+            return data == null || data.Reticle == null ? null : data.Reticle;
+        }
+    }
+#else
     public bool HasZoom => Optic != null && Optic._opticSettings?._camera is { _isAdjustableOptic: true };
+#endif
 
     /// <summary>Whether the reticle of this scope grows with the zoom. A reticle put on it does the same.</summary>
     public bool GrowsByItself => Mesh != null;
@@ -47,12 +63,21 @@ internal sealed class Sight
     /// </summary>
     public Mesh AttachedMesh
     {
+#if SPT4
+        get => OwnMark?.Mesh;
+        set
+        {
+            var mark = OwnMark;
+            if (mark != null) mark.Mesh = value;
+        }
+#else
         get => Optic == null ? null : Optic._opticSettings?._aimModule?._mesh;
         set
         {
             var module = Optic == null ? null : Optic._opticSettings?._aimModule;
             if (module != null) module._mesh = value;
         }
+#endif
     }
 
     /// <summary>
@@ -115,7 +140,11 @@ internal sealed class Sight
     public ReticleImage ReadOwnReticle(Material original)
     {
         var mesh = Mesh;
+#if SPT4
+        if (mesh != null) return ReticleLibrary.FromMesh(mesh, OwnMark.Rotation);
+#else
         if (mesh != null) return ReticleLibrary.FromMesh(mesh, Optic._opticSettings._aimModule._rotation);
+#endif
         return original == null || !original.HasProperty(SightLook.MarkTex)
             ? null
             : ReticleLibrary.FromTexture(original.GetTexture(SightLook.MarkTex));
@@ -425,8 +454,12 @@ internal sealed class SightLook
     private static void Assign(Sight sight, Renderer renderer, Material material)
     {
         renderer.sharedMaterial = material;
+#if SPT4
+        if (sight.IsRedDot) sight.Collimator.CollimatorMaterial = material;
+#else
         if (sight.IsRedDot) sight.Collimator._Material_k__BackingField = material;
         else sight.Optic._Material_k__BackingField = material;
+#endif
     }
 
     private void LoadMissing(string reticle)
