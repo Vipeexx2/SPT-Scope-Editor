@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Comfort.Common;
+using EFT;
 using EFT.CameraControl;
 using EFT.InventoryLogic;
 using UnityEngine;
@@ -487,6 +489,8 @@ internal sealed class MountedItem
     public string PositionKey;
     public Vector3 Home;
     public List<Sight> Sights;
+    /// <summary>A mount outside the scope slots. It only slides if it is a sight mount, see <see cref="IsSightMount"/>.</summary>
+    public bool InOtherSlot;
 
     private string[] _sightNames;
 
@@ -516,7 +520,10 @@ internal sealed class MountedItem
     }
 
     public bool Alive => View != null;
-    public float Offset => Plugin.Data.GetOffset(PositionKey);
+    public float Offset => OffsetOf(PositionKey);
+
+    // Saved positions are kept, but not used while another mod moves the parts.
+    private static float OffsetOf(string positionKey) => Plugin.MovedByOtherMod ? 0f : Plugin.Data.GetOffset(positionKey);
     /// <summary>Forward along the rail. Every scope in the game is built with the muzzle on +z.</summary>
     public Vector3 LocalAxis => View.localRotation * Vector3.forward;
 
@@ -527,7 +534,8 @@ internal sealed class MountedItem
         var sights = Sight.FindAll(view);
         var container = item.CurrentAddress?.Container;
         var slot = container?.ID;
-        if (sights.Count == 0 && (slot == null || !slot.StartsWith("mod_scope", StringComparison.Ordinal))) return;
+        var inOtherSlot = sights.Count == 0 && !IsScopeSlot(slot);
+        if (inOtherSlot && !CanHoldSight(item, container)) return;
 
         var transform = view.transform;
         Items.RemoveAll(i => !i.Alive || i.View.Pointer == transform.Pointer);
@@ -537,12 +545,70 @@ internal sealed class MountedItem
             Item = item,
             TemplateId = item.StringTemplateId,
             Home = transform.localPosition,
-            Sights = sights
+            Sights = sights,
+            InOtherSlot = inOtherSlot
         };
         mounted.PositionKey = GetPositionKey(container, slot, mounted.TemplateId);
         Items.Add(mounted);
         mounted.ApplyPosition();
         foreach (var sight in sights) SightLook.Apply(mounted.TemplateId, sight);
+    }
+
+    private static bool IsScopeSlot(string slot) => slot != null && slot.StartsWith("mod_scope", StringComparison.Ordinal);
+
+    // Mounts like the MPR45 also go in the mount and tactical slots of handguards. What sits directly on the weapon
+    // in such a slot is a side rail or a scope base, which has a fixed place.
+    private static bool CanHoldSight(Item item, IContainer container)
+    {
+        if (item.TryCast<Mount>() == null) return false;
+        var parent = container?.ParentItem;
+        if (parent == null || parent.TryCast<Weapon>() != null) return false;
+        return ScopeSlots(item).Any();
+    }
+
+    private static IEnumerable<Slot> ScopeSlots(Item item)
+    {
+        var slots = item.TryCast<CompoundItem>()?.Slots;
+        if (slots == null) yield break;
+        foreach (var slot in slots)
+            if (slot != null && IsScopeSlot(slot.ID)) yield return slot;
+    }
+
+    private static readonly Dictionary<string, bool> SightMounts = new();
+    private static List<ItemFilter> _scopeSlotFilters;
+
+    /// <summary>
+    /// True for mounts that some part of the game takes in a scope slot. The others are rails made for one place.
+    /// </summary>
+    private static bool IsSightMount(Item item)
+    {
+        var id = item.StringTemplateId;
+        if (SightMounts.TryGetValue(id, out var known)) return known;
+        if (!Singleton<ItemFactory>.Instantiated) return false;
+        try
+        {
+            if (_scopeSlotFilters == null)
+            {
+                var filters = new List<ItemFilter>();
+                foreach (var mod in Singleton<ItemFactory>.Instance.CreateAllModsEver())
+                {
+                    if (mod == null) continue;
+                    foreach (var slot in ScopeSlots(mod))
+                    {
+                        if (slot.Filters is not { } own) continue;
+                        foreach (var filter in own)
+                            if (filter != null) filters.Add(filter);
+                    }
+                }
+                _scopeSlotFilters = filters;
+            }
+            return SightMounts[id] = _scopeSlotFilters.Any(f => f.CheckItemFilter(item));
+        }
+        catch (Exception e)
+        {
+            Plugin.Logger.LogWarning($"Could not tell whether {id} is a sight mount: {e.Message}");
+            return SightMounts[id] = false;
+        }
     }
 
     // By item type and not by item id: assembling a build creates new ids, and the position should survive that.
@@ -583,7 +649,7 @@ internal sealed class MountedItem
             var child = slot?.ContainedItem;
             if (child == null) continue;
             var key = GetPositionKey(child.CurrentAddress?.Container, slot.ID, child.StringTemplateId);
-            var tenths = Mathf.RoundToInt(Plugin.Data.GetOffset(key) * 10000f);
+            var tenths = Mathf.RoundToInt(OffsetOf(key) * 10000f);
             if (tenths != 0)
             {
                 // Not string.GetHashCode: that differs on every start, and the pictures are kept on disk.
@@ -648,6 +714,7 @@ internal sealed class MountedItem
         foreach (var item in Items)
         {
             if (!item.Alive || item.Sights.Count > 0 || !View.IsChildOf(item.View)) continue;
+            if (item.InOtherSlot && !IsSightMount(item.Item)) continue;
             if (best == null || item.View.IsChildOf(best.View)) best = item;
         }
         return best;

@@ -204,6 +204,7 @@ internal static class Editor
                 .Select(h => h.Scope).FirstOrDefault();
             if (hit == null) return;
             Select(hit);
+            if (Plugin.MovedByOtherMod) return;
             var item = Slider(hit);
             if (!RailPosition(item, ray, out _dragStartT)) return;
             _dragged = item;
@@ -487,7 +488,7 @@ internal static class Editor
             settings.Tint = null;
             Changed();
             MountedItem.Refresh(key);
-            Move(Slider(_scope), 0f);
+            if (!Plugin.MovedByOtherMod) MoveBack();
         }
         y += Row;
     }
@@ -570,16 +571,30 @@ internal static class Editor
         return (byte)Mathf.Clamp(Mathf.RoundToInt(result), 0, 255);
     }
 
+    // The scope too: it may have been moved on its mount before.
+    private static void MoveBack()
+    {
+        var slider = Slider(_scope);
+        Move(slider, 0f);
+        if (slider != _scope && _scope.Offset != 0f) Move(_scope, 0f);
+    }
+
     private static void DrawPosition(ref float y)
     {
+        if (Plugin.MovedByOtherMod)
+        {
+            Text(ref y, "Position: set with Weapon Customizer.");
+            Text(ref y, "Drag the slot icon of the scope to move it.");
+            return;
+        }
         var item = Slider(_scope);
         var offset = item.Offset;
         var originalPosition = Header(ref y, $"Position: {offset * 1000f:+0.0;-0.0;0} mm");
         var moved = GUI.HorizontalSlider(new Rect(Pad, y + 5f, Inner - 100f, 18f), offset, -EditorData.MaxOffset, EditorData.MaxOffset);
         if (GUI.Button(new Rect(Width - Pad - 88f, y, 42f, 22f), "<")) moved = offset - RailMath.SlotSpacing;
         if (GUI.Button(new Rect(Width - Pad - 42f, y, 42f, 22f), ">")) moved = offset + RailMath.SlotSpacing;
-        if (originalPosition) moved = 0f;
-        if (Mathf.Abs(moved - offset) > 0.0001f) Move(item, moved);
+        if (originalPosition) MoveBack();
+        else if (Mathf.Abs(moved - offset) > 0.0001f) Move(item, moved);
         y += 28f;
 
         var half = Inner * 0.5f - 4f;

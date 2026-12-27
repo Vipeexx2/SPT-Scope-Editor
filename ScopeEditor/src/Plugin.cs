@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace ScopeEditor;
 
-[BepInPlugin(Guid, "Scope Editor", "1.0.0")]
+[BepInPlugin(Guid, "Scope Editor", "1.1.0")]
 #if SPT4
 public sealed class Plugin : BaseUnityPlugin
 #else
@@ -31,6 +31,9 @@ public sealed class Plugin : BasePlugin
     internal static ConfigEntry<bool> SnapToRail;
     internal static ConfigEntry<bool> MoveMount;
 
+    /// <summary>Weapon Customizer is installed. It moves the slots themselves, so both together would add up.</summary>
+    internal static bool MovedByOtherMod { get; private set; }
+
     /// <summary>Folder for the user's own PNGs.</summary>
     internal static string PngFolder;
     /// <summary>Reticles copied out of the game's scopes, so a raid never has to load another scope's bundle.</summary>
@@ -40,6 +43,8 @@ public sealed class Plugin : BasePlugin
     // Runs when all mods are loaded.
     private void Start()
     {
+        MovedByOtherMod = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.tyfon.weaponcustomizer");
+        if (MovedByOtherMod) Logger.LogInfo("Weapon Customizer is installed, so it moves the scopes. Moving them in Scope Editor is off.");
         foreach (var plugin in BepInEx.Bootstrap.Chainloader.PluginInfos.Values)
             if (plugin.Metadata.Name == "Scope Reticle Rescaler")
                 Logger.LogWarning("Scope Reticle Rescaler is installed too. Sizes set there hide or multiply what you set in Scope Editor. Use only one of them.");

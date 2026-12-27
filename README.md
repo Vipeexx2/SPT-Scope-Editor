@@ -44,12 +44,14 @@ For example, you can put the Razor HD reticle on the Vudu and make it 50% bigger
 ## Install
 
 1. Download the zip for your SPT version from the [latest release](../../releases/latest):
-   - SPT 5.0.0: `ScopeEditor-1.0.0.zip`
-   - SPT 4.1.7: `ScopeEditor-1.0.0-SPT4.1.7.zip`
+   - SPT 5.0.0: `ScopeEditor-1.1.0.zip`
+   - SPT 4.1.7: `ScopeEditor-1.1.0-SPT4.1.7.zip`
 2. Unpack it into your SPT folder, the one with `EscapeFromTarkov.exe`. The mod ends up in `BepInEx\plugins\ScopeEditor`.
 3. Start the game.
 
 On SPT 4.1.7, do not use it together with Scope Reticle Rescaler. Both change the reticle size.
+
+It works together with Tyfon's Weapon Customizer. If that is installed, moving scopes in Scope Editor is off and you move them with Weapon Customizer, by dragging the slot icon. Positions you set in Scope Editor before are kept, but not used.
 
 On first start the mod creates these next to its DLL:
 
