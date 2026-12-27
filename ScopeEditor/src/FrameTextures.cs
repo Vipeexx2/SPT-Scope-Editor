@@ -16,19 +16,21 @@ internal sealed class FrameTextures
 
     public readonly ReticleAnimation Animation;
     private readonly (byte R, byte G, byte B)? _tint;
+    private readonly bool _noGlow;
     private readonly Texture2D[] _textures;
 
-    private FrameTextures(ReticleAnimation animation, (byte, byte, byte)? tint)
+    private FrameTextures(ReticleAnimation animation, (byte, byte, byte)? tint, bool noGlow)
     {
+        _noGlow = noGlow;
         Animation = animation;
         _tint = tint;
         _textures = new Texture2D[animation.Frames.Length];
     }
 
-    public static FrameTextures Get(ReticleAnimation animation, (byte, byte, byte)? tint)
+    public static FrameTextures Get(ReticleAnimation animation, (byte, byte, byte)? tint, bool noGlow)
     {
-        var found = All.FirstOrDefault(f => f.Animation == animation && f._tint == tint);
-        if (found == null) All.Add(found = new FrameTextures(animation, tint));
+        var found = All.FirstOrDefault(f => f.Animation == animation && f._tint == tint && f._noGlow == noGlow);
+        if (found == null) All.Add(found = new FrameTextures(animation, tint, noGlow));
         return found;
     }
 
@@ -51,6 +53,7 @@ internal sealed class FrameTextures
         {
             if (_textures[index] != null) return _textures[index];
             var image = Animation.Frames[index];
+            if (_noGlow) image = image.WithoutGlow;
             var pixels = (byte[])image.Pixels.Clone();
             if (_tint is { } t)
                 for (var i = 0; i < pixels.Length; i += 4)

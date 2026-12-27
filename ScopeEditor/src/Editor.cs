@@ -162,6 +162,10 @@ internal static class Editor
 
     private static void Move(MountedItem item, float metres)
     {
+        // Up to 1.1.0 the upper one of two stacked mounts was moved and left the lower one behind. Put it back on.
+        if (item != _scope)
+            foreach (var mount in _scope.FindMounts())
+                if (mount != item && mount.Offset != 0f && mount.View.IsChildOf(item.View)) mount.Move(0f);
         item.Move(Plugin.SnapToRail.Value ? RailMath.Snap(metres) : metres);
         MovedOn.Add(item.PositionKey.Split('/')[0]);
         Changed();
@@ -472,6 +476,12 @@ internal static class Editor
         }
 
         changed |= DrawColor(ref y, settings);
+        if (GUI.Button(new Rect(Pad, y, Inner, 22f), $"Reticle glow: {(settings.NoGlow ? "off" : "on")}"))
+        {
+            settings.NoGlow = !settings.NoGlow;
+            changed = true;
+        }
+        y += 28f;
         if (changed)
         {
             Changed();
@@ -485,6 +495,7 @@ internal static class Editor
             settings.Reticle = "";
             settings.Size = 1f;
             settings.FixedSize = false;
+            settings.NoGlow = false;
             settings.Tint = null;
             Changed();
             MountedItem.Refresh(key);
@@ -512,6 +523,7 @@ internal static class Editor
         }
 
         if (settings.HasReticle && image.Animation is { } animation) image = animation.Frames[animation.FrameAt(Time.unscaledTime)];
+        if (settings.NoGlow) image = image.WithoutGlow;
         var stamp = $"{key}|{sight.Number}|{settings.Reticle}|{settings.Size:F3}|{settings.Color}|{image.GetHashCode()}";
         if (_previewStamp != stamp || _previewTexture == null)
         {

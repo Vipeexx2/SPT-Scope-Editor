@@ -233,6 +233,22 @@ Check("border is emptied, the rest stays", Enumerable.Range(0, 64).All(i => (ful
 var fixedSize = new SightSettings { FixedSize = true };
 Check("growth switch: counts as a change, is copied and saved", !fixedSize.IsDefault && fixedSize.Copy().FixedSize
     && System.Text.Json.JsonSerializer.Deserialize<SightSettings>(System.Text.Json.JsonSerializer.Serialize(fixedSize)).FixedSize && new SightSettings().IsDefault);
+var noGlow = new SightSettings { NoGlow = true };
+Check("glow switch: counts as a change, is copied and saved", !noGlow.IsDefault && noGlow.Copy().NoGlow
+    && System.Text.Json.JsonSerializer.Deserialize<SightSettings>(System.Text.Json.JsonSerializer.Serialize(noGlow)).NoGlow
+    && !System.Text.Json.JsonSerializer.Deserialize<SightSettings>("{\"size\":1.5}").NoGlow);
+// Brightness and strongest colour of the RMR, DeltaPoint, PK-1 and Boss Xe. The shader multiplies by 0.77.
+Check("glow switch: never brighter than white, never brighter than before", new[] { (3f, 1f), (1f, 1f), (3f, 0.788f), (28.84f, 2f), (3f, 0f) }.All(d =>
+    RailMath.BrightnessWithoutGlow(d.Item1, d.Item2) is var b && b <= d.Item1 && b > 0 && b * d.Item2 <= 1.0001f));
+// A solid dot with a soft halo in the middle, and a faint line far away from it.
+var halo = new byte[128 * 128 * 4];
+for (var i = 0; i < 128 * 128; i++)
+{
+    var d = Math.Sqrt(Math.Pow(i % 128 - 64, 2) + Math.Pow(i / 128 - 64, 2));
+    halo[i * 4 + 3] = i / 128 == 4 ? (byte)60 : d <= 5 ? (byte)255 : (byte)(d < 20 ? 40 * (20 - d) / 15 : 0);
+}
+var clean = new ReticleImage(128, 128, halo, true).WithoutGlow.Pixels;
+Check("glow switch: halo is removed, the dot and faint lines stay", Enumerable.Range(0, 128 * 128).All(i => clean[i * 4 + 3] == (halo[i * 4 + 3] is 255 or 60 ? halo[i * 4 + 3] : 0)));
 // The Vudu's view goes from 24 to 3.2 degrees. The mesh scale is divided by the zoom size, the view shrinks it by the same.
 Check("growth switch: same size at every zoom", new[] { 24f, 15f, 7f, 3.2f }.All(fov =>
     Math.Abs(1 / RailMath.ZoomSize(fov, 3.2f) * Math.Tan(3.2 * Math.PI / 360) / Math.Tan(fov * Math.PI / 360) - 1) < 1e-4));

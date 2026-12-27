@@ -36,6 +36,7 @@ For example, you can put the Razor HD reticle on the Vudu and make it 50% bigger
 - Put the reticle of any scope on any other, for example the Razor HD reticle on the Vudu
 - Size from 10% to 400%
 - 9 quick colors, red, green and blue sliders to mix any other, or keep the original color
+- **Reticle glow:** turn off the glow around a reticle
 - Your own reticles: PNG, JPG, WebP, animated GIF and War Thunder user sights (`.blk`)
 - Drag the scope along the rail on the edit build screen
 - Reticle growth on scopes like the Vudu can be turned off
@@ -44,8 +45,8 @@ For example, you can put the Razor HD reticle on the Vudu and make it 50% bigger
 ## Install
 
 1. Download the zip for your SPT version from the [latest release](../../releases/latest):
-   - SPT 5.0.0: `ScopeEditor-1.1.0.zip`
-   - SPT 4.1.7: `ScopeEditor-1.1.0-SPT4.1.7.zip`
+   - SPT 5.0.0: `ScopeEditor-1.1.1.zip`
+   - SPT 4.1.7: `ScopeEditor-1.1.1-SPT4.1.7.zip`
 2. Unpack it into your SPT folder, the one with `EscapeFromTarkov.exe`. The mod ends up in `BepInEx\plugins\ScopeEditor`.
 3. Start the game.
 
@@ -67,9 +68,9 @@ On first start the mod creates these next to its DLL:
 
 Example, Razor reticle on the Vudu at 150%: attach the Vudu, click **Choose reticle...**, search `razor`, pick the Razor HD, and set **Size** to 150%.
 
-- Reticle, size and color apply to **every copy** of that scope, also in raids.
+- Reticle, size, color and glow apply to **every copy** of that scope, also in raids.
 - Position applies to that scope on that weapon and mount.
-- If the scope is in a mount, the mount slides along with it. Turn off **Move mount too** to move only the scope.
+- If the scope is in a mount, the mount slides along with it, also when two mounts are stacked. Turn off **Move mount too** to move only the scope.
 - F7 and the window size can be changed in the BepInEx config.
 
 ## War Thunder sights

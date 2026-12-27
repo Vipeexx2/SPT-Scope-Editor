@@ -22,6 +22,13 @@ public static class RailMath
     }
 
     /// <summary>
+    /// Red dots multiply their colour by a brightness, 3 on most. What gets brighter than white glows.
+    /// Gives the brightness at which the strongest colour channel stays just below that.
+    /// </summary>
+    public static float BrightnessWithoutGlow(float brightness, float strongestChannel) =>
+        MathF.Min(brightness, 1f / MathF.Max(strongestChannel, 0.01f));
+
+    /// <summary>
     /// How large a reticle that grows with the zoom is, compared to its size at full zoom (1).
     /// Angles are the scope's fields of view in degrees.
     /// </summary>

@@ -47,6 +47,62 @@ public sealed class ReticleImage
         }
     }
 
+    private ReticleImage _withoutGlow;
+
+    /// <summary>
+    /// The same reticle without the soft halo that is painted around many red dots. A pixel belongs to a halo if it is
+    /// much fainter than something nearby. Lines that are faint all along stay.
+    /// </summary>
+    public ReticleImage WithoutGlow => _withoutGlow ??= RemoveGlow();
+
+    private ReticleImage RemoveGlow()
+    {
+        // How strong a halo could be at most: falls off evenly around everything, to nothing at a quarter of the width.
+        var near = new float[Width * Height];
+        for (var i = 0; i < near.Length; i++) near[i] = Pixels[i * 4 + 3];
+        var step = 255f / (Math.Max(Width, Height) * 0.25f);
+        var diagonal = step * 1.4142f;
+        for (var y = 0; y < Height; y++)
+        for (var x = 0; x < Width; x++)
+        {
+            var i = y * Width + x;
+            var best = near[i];
+            if (x > 0) best = Math.Max(best, near[i - 1] - step);
+            if (y > 0)
+            {
+                best = Math.Max(best, near[i - Width] - step);
+                if (x > 0) best = Math.Max(best, near[i - Width - 1] - diagonal);
+                if (x < Width - 1) best = Math.Max(best, near[i - Width + 1] - diagonal);
+            }
+            near[i] = best;
+        }
+        for (var y = Height - 1; y >= 0; y--)
+        for (var x = Width - 1; x >= 0; x--)
+        {
+            var i = y * Width + x;
+            var best = near[i];
+            if (x < Width - 1) best = Math.Max(best, near[i + 1] - step);
+            if (y < Height - 1)
+            {
+                best = Math.Max(best, near[i + Width] - step);
+                if (x < Width - 1) best = Math.Max(best, near[i + Width + 1] - diagonal);
+                if (x > 0) best = Math.Max(best, near[i + Width - 1] - diagonal);
+            }
+            near[i] = best;
+        }
+
+        var result = (byte[])Pixels.Clone();
+        for (var i = 0; i < near.Length; i++)
+        {
+            var alpha = Pixels[i * 4 + 3];
+            if (alpha == 0) continue;
+            var keep = Math.Clamp((alpha / near[i] - 0.15f) / 0.35f, 0f, 1f);
+            if (alpha < 12) keep = 0f;
+            result[i * 4 + 3] = ToByte(alpha * keep * keep * (3f - 2f * keep));
+        }
+        return new ReticleImage(Width, Height, result, ExtendEdges);
+    }
+
     /// <summary>
     /// Prepares a user's PNG: pads it to a square around its centre, and if it has no transparency,
     /// removes the background colour (taken from the corners).

@@ -28,8 +28,11 @@ public sealed class SightSettings
     /// <summary>For scopes whose reticle grows with the zoom: keep it at the size it has at full zoom.</summary>
     [JsonPropertyName("fixedSize")] public bool FixedSize { get; set; }
 
+    /// <summary>No halo around the reticle, and red dots no brighter than white, which would glow.</summary>
+    [JsonPropertyName("noGlow")] public bool NoGlow { get; set; }
+
     [JsonIgnore] public bool HasReticle => !string.IsNullOrEmpty(Reticle);
-    [JsonIgnore] public bool IsDefault => !HasReticle && Math.Abs(Size - 1f) < 0.0005f && Tint == null && !FixedSize;
+    [JsonIgnore] public bool IsDefault => !HasReticle && Math.Abs(Size - 1f) < 0.0005f && Tint == null && !FixedSize && !NoGlow;
 
     [JsonIgnore]
     public (byte R, byte G, byte B)? Tint
@@ -45,7 +48,7 @@ public sealed class SightSettings
         set => Color = value is { } t ? $"#{t.R:X2}{t.G:X2}{t.B:X2}" : "";
     }
 
-    public SightSettings Copy() => new() { Reticle = Reticle, Size = Size, Color = Color, FixedSize = FixedSize };
+    public SightSettings Copy() => new() { Reticle = Reticle, Size = Size, Color = Color, FixedSize = FixedSize, NoGlow = NoGlow };
 
     public void Clean()
     {

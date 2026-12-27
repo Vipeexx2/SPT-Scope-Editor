@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace ScopeEditor;
 
-[BepInPlugin(Guid, "Scope Editor", "1.1.0")]
+[BepInPlugin(Guid, "Scope Editor", "1.1.1")]
 #if SPT4
 public sealed class Plugin : BaseUnityPlugin
 #else

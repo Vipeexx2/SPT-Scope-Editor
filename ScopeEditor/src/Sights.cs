@@ -161,6 +161,7 @@ internal sealed class SightLook
     public static readonly int MarkTex = Shader.PropertyToID("_MarkTex");
     private static readonly int ColorId = Shader.PropertyToID("_Color");
     private static readonly int MarkShift = Shader.PropertyToID("_MarkShift");
+    private static readonly int Brightness = Shader.PropertyToID("_HDR");
     private const string Tag = "ScopeEditor|";
 
     private static readonly Dictionary<string, SightLook> All = new();
@@ -275,6 +276,15 @@ internal sealed class SightLook
                 _material.SetColor(ColorId, glow);
             // The sight multiplies the texture by its colour, so a coloured result needs a white shape.
             if (tint != null || (settings.HasReticle && image.IsDark)) tint = (255, 255, 255);
+
+            if (_original.HasProperty(Brightness))
+            {
+                var brightness = _original.GetFloat(Brightness);
+                var shown = _material.GetColor(ColorId);
+                _material.SetFloat(Brightness, settings.NoGlow
+                    ? RailMath.BrightnessWithoutGlow(brightness, Mathf.Max(shown.r, Mathf.Max(shown.g, shown.b)))
+                    : brightness);
+            }
         }
 
         // How much of the size goes into the picture. A large red dot would be cut off at the border of its picture,
@@ -294,11 +304,12 @@ internal sealed class SightLook
         ShowMesh(sight, !settings.HasReticle);
         _zooms = sight.HasZoom && sight.GrowsByItself && !settings.FixedSize;
         var animation = settings.HasReticle ? image.Animation : null;
+        if (settings.NoGlow && animation == null) image = image.WithoutGlow;
         Texture zoomed = null;
         _frames = null;
         if ((_zooms || animation != null) && !_zoomFailed)
         {
-            try { zoomed = animation != null ? PrepareFrames(pictureSize, animation, tint) : PrepareZoom(settings, image, tint); }
+            try { zoomed = animation != null ? PrepareFrames(pictureSize, animation, tint, settings.NoGlow) : PrepareZoom(settings, image, tint); }
             catch (Exception e)
             {
                 _zoomFailed = true;
@@ -353,9 +364,9 @@ internal sealed class SightLook
         return _zoomTarget;
     }
 
-    private Texture PrepareFrames(float size, ReticleAnimation animation, (byte, byte, byte)? tint)
+    private Texture PrepareFrames(float size, ReticleAnimation animation, (byte, byte, byte)? tint, bool noGlow)
     {
-        _frames = FrameTextures.Get(animation, tint);
+        _frames = FrameTextures.Get(animation, tint, noGlow);
         _frame = animation.FrameAt(Time.unscaledTime);
         CreateTarget();
         _zoomBase = size;
@@ -574,25 +585,40 @@ internal sealed class MountedItem
             if (slot != null && IsScopeSlot(slot.ID)) yield return slot;
     }
 
+    // An ordinary sight for picatinny rails (HAMR). A slot that takes it is a rail.
+    private const string RailSight = "544a3a774bdc2d3a388b4567";
     private static readonly Dictionary<string, bool> SightMounts = new();
+    private static readonly Dictionary<string, bool> RailMounts = new();
     private static List<ItemFilter> _scopeSlotFilters;
+    private static List<ItemFilter> _railFilters;
 
     /// <summary>
     /// True for mounts that some part of the game takes in a scope slot. The others are rails made for one place.
     /// </summary>
-    private static bool IsSightMount(Item item)
+    private static bool IsSightMount(Item item) => FitsScopeSlot(item, false);
+
+    /// <summary>
+    /// True for mounts that clamp on a rail like a sight does. Others, such as the side mounts of AKs, have a fixed place
+    /// and are a rail themselves.
+    /// </summary>
+    private static bool IsRailMount(Item item) => FitsScopeSlot(item, true);
+
+    private static bool FitsScopeSlot(Item item, bool onRail)
     {
         var id = item.StringTemplateId;
-        if (SightMounts.TryGetValue(id, out var known)) return known;
+        var results = onRail ? RailMounts : SightMounts;
+        if (results.TryGetValue(id, out var known)) return known;
         if (!Singleton<ItemFactory>.Instantiated) return false;
         try
         {
             if (_scopeSlotFilters == null)
             {
                 var filters = new List<ItemFilter>();
+                Item railSight = null;
                 foreach (var mod in Singleton<ItemFactory>.Instance.CreateAllModsEver())
                 {
                     if (mod == null) continue;
+                    if (mod.StringTemplateId == RailSight) railSight = mod;
                     foreach (var slot in ScopeSlots(mod))
                     {
                         if (slot.Filters is not { } own) continue;
@@ -600,14 +626,15 @@ internal sealed class MountedItem
                             if (filter != null) filters.Add(filter);
                     }
                 }
+                _railFilters = railSight == null ? new() : filters.Where(f => f.CheckItemFilter(railSight)).ToList();
                 _scopeSlotFilters = filters;
             }
-            return SightMounts[id] = _scopeSlotFilters.Any(f => f.CheckItemFilter(item));
+            return results[id] = (onRail ? _railFilters : _scopeSlotFilters).Any(f => f.CheckItemFilter(item));
         }
         catch (Exception e)
         {
             Plugin.Logger.LogWarning($"Could not tell whether {id} is a sight mount: {e.Message}");
-            return SightMounts[id] = false;
+            return results[id] = false;
         }
     }
 
@@ -707,16 +734,27 @@ internal sealed class MountedItem
     public static List<MountedItem> ScopesUnder(Transform root) =>
         Items.Where(i => i.Alive && i.Sights.Count > 0 && i.View.IsChildOf(root)).ToList();
 
-    /// <summary>The mount that holds this scope on the rail, or null.</summary>
+    /// <summary>
+    /// The mount that holds this scope on the rail, or null. Mounts can be stacked, like an RM33 on an MPR45:
+    /// then it is the lowest one that is clamped on a rail, and everything on it moves along.
+    /// </summary>
     public MountedItem FindMount()
     {
-        MountedItem best = null;
+        var mounts = FindMounts();
+        return mounts.FindLast(m => IsRailMount(m.Item)) ?? mounts.FirstOrDefault();
+    }
+
+    /// <summary>All mounts below this scope, from the scope down to the weapon.</summary>
+    public List<MountedItem> FindMounts()
+    {
+        var result = new List<MountedItem>();
         foreach (var item in Items)
         {
             if (!item.Alive || item.Sights.Count > 0 || !View.IsChildOf(item.View)) continue;
             if (item.InOtherSlot && !IsSightMount(item.Item)) continue;
-            if (best == null || item.View.IsChildOf(best.View)) best = item;
+            var above = result.FindIndex(m => item.View.IsChildOf(m.View));
+            result.Insert(above < 0 ? result.Count : above, item);
         }
-        return best;
+        return result;
     }
 }
