@@ -3,7 +3,7 @@
 Scope Editor lets you customize the scopes and red dots on your weapons, right on the edit build screen. You can:
 
 - **Swap the reticle** for one from any other scope, or use your own picture
-- **Change its size and color**
+- **Change its size and color** (including live in-raid reticle resizing via keybinds or the F12 slider)
 - **Drag the scope along the rail** to where you want it
 
 For example, you can put the Razor HD reticle on the Vudu and make it 50% bigger. It works with Tarkov's own scopes and with scopes added by other mods, and your changes also show in raids.
@@ -45,8 +45,8 @@ For example, you can put the Razor HD reticle on the Vudu and make it 50% bigger
 ## Install
 
 1. Download the zip for your SPT version from the [latest release](../../releases/latest):
-   - SPT 5.0.0: `ScopeEditor-1.1.1.zip`
-   - SPT 4.1.7: `ScopeEditor-1.1.1-SPT4.1.7.zip`
+   - SPT 5.0.0: `ScopeEditor-1.2.0.zip`
+   - SPT 4.1.7: `ScopeEditor-1.2.0-SPT4.1.7.zip`
 2. Unpack it into your SPT folder, the one with `EscapeFromTarkov.exe`. The mod ends up in `BepInEx\plugins\ScopeEditor`.
 3. Start the game.
 
@@ -72,6 +72,7 @@ Example, Razor reticle on the Vudu at 150%: attach the Vudu, click **Choose reti
 - Position applies to that scope on that weapon and mount.
 - If the scope is in a mount, the mount slides along with it, also when two mounts are stacked. Turn off **Move mount too** to move only the scope.
 - F7 and the window size can be changed in the BepInEx config.
+- **In-raid reticle resizing (F12 -> In-Raid Reticle Size):** resize the active sight's reticle live in raid (or the hideout shooting range) with **Decrease reticle size** (`Alt + -`), **Increase reticle size** (`Alt + =`), or the **Reticle size** slider in F12. Changes apply immediately and save to `settings.json`.
 
 ## War Thunder sights
 

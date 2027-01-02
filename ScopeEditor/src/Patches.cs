@@ -19,6 +19,7 @@ internal static partial class Patches
 
     /// <summary>What the user set for the optic the player looks through right now, or null.</summary>
     private static SightSettings _active;
+    private static OpticSight _activeOptic;
 #if !SPT4
     private static CrosshairOpticController _controller;
     /// <summary>Size of a growing reticle at the current zoom, 1 at full zoom.</summary>
@@ -70,10 +71,19 @@ internal static partial class Patches
         catch (Exception e) { Plugin.Logger.LogError(e); }
     }
 
+    /// <summary>Re-reads settings for the optic currently being looked through, e.g. after resizing in raid.</summary>
+    internal static void RefreshActiveOptic()
+    {
+        if (_activeOptic == null) return;
+        try { _active = SightLook.SettingsFor(_activeOptic); }
+        catch (Exception e) { _active = null; Plugin.Logger.LogError(e); }
+    }
+
 #if !SPT4
     private static void BeforeSetOptic(CrosshairOpticController __instance, OpticSight opticSight)
     {
         _controller = __instance;
+        _activeOptic = opticSight;
         _zoomSize = 1f;
         try { _active = SightLook.SettingsFor(opticSight); }
         catch (Exception e) { _active = null; Plugin.Logger.LogError(e); }

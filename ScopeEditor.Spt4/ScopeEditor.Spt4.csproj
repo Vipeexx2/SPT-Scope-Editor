@@ -3,7 +3,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>ScopeEditor</AssemblyName>
     <RootNamespace>ScopeEditor</RootNamespace>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <LangVersion>latest</LangVersion>
     <DefineConstants>$(DefineConstants);SPT4</DefineConstants>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

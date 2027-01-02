@@ -729,6 +729,35 @@ internal sealed class MountedItem
             foreach (var sight in item.Sights)
                 if (sight.SettingsKey(item.TemplateId) == settingsKey) SightLook.Apply(item.TemplateId, sight);
         }
+        Patches.RefreshActiveOptic();
+    }
+
+    /// <summary>Finds the mounted scope and active sight currently selected on the local player's weapon.</summary>
+    public static (MountedItem Scope, Sight Sight) FindActive(ScopePrefabCache cache, SightComponent aimingMod)
+    {
+        Items.RemoveAll(i => !i.Alive);
+
+        MountedItem scope = null;
+        if (cache != null)
+        {
+            var cacheTransform = cache.transform;
+            if (cacheTransform != null)
+                scope = Items.FirstOrDefault(i => i.Sights.Count > 0
+                    && (i.View.Pointer == cacheTransform.Pointer || cacheTransform.IsChildOf(i.View)));
+        }
+
+        if (scope == null && aimingMod?.Item is { } modItem)
+        {
+            scope = Items.FirstOrDefault(i => i.Sights.Count > 0 && i.Item != null && i.Item.Id == modItem.Id)
+                ?? Items.FirstOrDefault(i => i.Sights.Count > 0 && i.TemplateId == modItem.StringTemplateId
+                    && i.View.gameObject.activeInHierarchy);
+        }
+
+        if (scope == null || scope.Sights.Count == 0) return (null, null);
+
+        var mode = cache != null ? cache._currentModeId : aimingMod?.SelectedScopeMode ?? 0;
+        var sight = scope.Sights.FirstOrDefault(s => s.Modes.Contains(mode)) ?? scope.Sights[0];
+        return (scope, sight);
     }
 
     public static List<MountedItem> ScopesUnder(Transform root) =>

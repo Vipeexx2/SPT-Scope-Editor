@@ -71,6 +71,9 @@ internal static class Editor
     /// <summary>True while the mouse belongs to the editor, so the weapon must not turn with it.</summary>
     public static bool HoldsMouse => _dragged != null || (OnScreen && _open && MouseOverWindow());
 
+    /// <summary>True while the build-screen editor window is open.</summary>
+    public static bool IsOpen => OnScreen && _open;
+
     public static void ScreenShown(GameObject screen, WeaponPreview preview, Action updateSlotIcons)
     {
         _screen = screen;
@@ -123,6 +126,8 @@ internal static class Editor
     }
 
     private static void Changed() => _saveAt = Time.unscaledTime + 0.5f;
+
+    internal static void MarkDirty() => Changed();
 
     public static void SaveNow()
     {

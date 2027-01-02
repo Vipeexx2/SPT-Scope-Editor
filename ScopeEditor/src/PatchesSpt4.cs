@@ -31,6 +31,7 @@ internal static partial class Patches
 
     private static void BeforeSetOptic(OpticSight opticSight)
     {
+        _activeOptic = opticSight;
         try { _active = SightLook.SettingsFor(opticSight); }
         catch (Exception e) { _active = null; Plugin.Logger.LogError(e); }
     }

@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace ScopeEditor;
 
-[BepInPlugin(Guid, "Scope Editor", "1.1.1")]
+[BepInPlugin(Guid, "Scope Editor", "1.2.0")]
 #if SPT4
 public sealed class Plugin : BaseUnityPlugin
 #else
@@ -30,6 +30,11 @@ public sealed class Plugin : BasePlugin
     internal static ConfigEntry<float> UiScale;
     internal static ConfigEntry<bool> SnapToRail;
     internal static ConfigEntry<bool> MoveMount;
+    internal static ConfigEntry<float> InRaidSize;
+    internal static ConfigEntry<KeyboardShortcut> DecreaseSizeKey;
+    internal static ConfigEntry<KeyboardShortcut> IncreaseSizeKey;
+    internal static ConfigEntry<float> InRaidStep;
+    internal static ConfigEntry<bool> ShowInRaidHud;
 
     /// <summary>Weapon Customizer is installed. It moves the slots themselves, so both together would add up.</summary>
     internal static bool MovedByOtherMod { get; private set; }
@@ -72,6 +77,24 @@ public sealed class Plugin : BasePlugin
         MoveMount = Config.Bind("Position", "Move the mount too", true,
             "If the scope sits in a mount, the mount slides along the rail with it.");
 
+        InRaidSize = Config.Bind("In-Raid Reticle Size", "Reticle size", 1f,
+            new ConfigDescription(
+                "Size of the currently active sight's reticle in raid (0.1 = 10%, 1.0 = 100%, 4.0 = 400%). Updates automatically for your current sight and saves to it.",
+                new AcceptableValueRange<float>(SightSettings.MinSize, SightSettings.MaxSize)));
+        DecreaseSizeKey = Config.Bind("In-Raid Reticle Size", "Decrease reticle size",
+            new KeyboardShortcut(KeyCode.Minus, KeyCode.LeftAlt),
+            "Keybind to shrink the active sight's reticle while in raid.");
+        IncreaseSizeKey = Config.Bind("In-Raid Reticle Size", "Increase reticle size",
+            new KeyboardShortcut(KeyCode.Equals, KeyCode.LeftAlt),
+            "Keybind to enlarge the active sight's reticle while in raid.");
+        InRaidStep = Config.Bind("In-Raid Reticle Size", "Keybind step", 0.05f,
+            new ConfigDescription(
+                "How much each key press changes the reticle size (0.05 = 5%).",
+                new AcceptableValueRange<float>(0.01f, 0.5f)));
+        ShowInRaidHud = Config.Bind("In-Raid Reticle Size", "Show size indicator", true,
+            "Briefly shows the reticle size on screen when resized with keybinds in raid.");
+
+        InRaidResize.Init();
         Patches.Apply();
 #if SPT4
         gameObject.AddComponent<EditorBehaviour>();
@@ -97,13 +120,18 @@ public sealed class EditorBehaviour : MonoBehaviour
             ReticleLibrary.Update();
             SightLook.Animate();
             Editor.Update();
+            InRaidResize.Update();
         }
         catch (Exception e) { Report(e); }
     }
 
     private void OnGUI()
     {
-        try { Editor.Draw(); }
+        try
+        {
+            Editor.Draw();
+            InRaidResize.DrawHud();
+        }
         catch (Exception e) { Report(e); }
     }
 
